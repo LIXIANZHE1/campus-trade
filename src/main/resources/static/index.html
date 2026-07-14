@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>校园二手交易平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f5f5; max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; color: #333; margin-bottom: 20px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card h3 { border-bottom: 2px solid #4CAF50; padding-bottom: 10px; margin-bottom: 15px; color: #333; }
+        input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        textarea { height: 60px; resize: vertical; }
+        .row { display: flex; gap: 10px; }
+        .row input { flex: 1; }
+        button { background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #45a049; }
+        button.red { background: #e74c3c; }
+        button.red:hover { background: #c0392b; }
+        button.blue { background: #3498db; }
+        button.blue:hover { background: #2980b9; }
+        #token-display { background: #fff3cd; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 12px; word-break: break-all; display: none; }
+        #product-list { display: grid; gap: 15px; }
+        .product { border: 1px solid #eee; border-radius: 6px; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .product .info { flex: 1; }
+        .product .title { font-size: 16px; font-weight: bold; color: #333; }
+        .product .desc { color: #888; font-size: 13px; margin: 5px 0; }
+        .product .price { color: #e74c3c; font-size: 20px; font-weight: bold; }
+        .product .meta { color: #999; font-size: 12px; }
+        .msg { padding: 10px; border-radius: 4px; margin-bottom: 10px; display: none; }
+        .msg.success { background: #d4edda; color: #155724; }
+        .msg.error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<h1>📦 校园二手交易平台</h1>
+
+<!-- 提示信息 -->
+<div id="msg" class="msg"></div>
+
+<!-- 已登录状态 -->
+<div id="token-display"></div>
+
+<!-- ==================== 用户 ==================== -->
+<div class="card">
+    <h3>👤 账户</h3>
+    <div class="row">
+        <input id="reg-username" placeholder="用户名">
+        <input id="reg-password" type="password" placeholder="密码">
+    </div>
+    <button onclick="register()">注册</button>
+    <button onclick="login()" class="blue">登录</button>
+    <button onclick="logout()" class="red">退出</button>
+    <span id="user-info" style="margin-left:10px;color:#888;"></span>
+</div>
+
+<!-- ==================== 发布商品 ==================== -->
+<div class="card">
+    <h3>📝 发布商品</h3>
+    <input id="pub-title" placeholder="商品名称">
+    <div class="row">
+        <input id="pub-price" type="number" step="0.01" placeholder="价格（元）">
+        <input id="pub-category" placeholder="分类（数码/教材/生活/家电）">
+    </div>
+    <textarea id="pub-desc" placeholder="商品描述..."></textarea>
+    <button onclick="publish()">发布</button>
+</div>
+
+<!-- ==================== 搜索 ==================== -->
+<div class="card">
+    <h3>🔍 浏览 / 搜索</h3>
+    <div class="row">
+        <input id="search-keyword" placeholder="搜索关键词（留空=全部）">
+        <input id="search-category" placeholder="分类筛选（留空=全部）">
+    </div>
+    <button onclick="loadProducts()">查询</button>
+</div>
+
+<!-- ==================== 商品列表 ==================== -->
+<div id="product-list"></div>
+
+<script>
+// ===== 配置 =====
+const API = 'http://localhost:8080';
+
+// ===== 工具函数 =====
+function showMsg(text, type) {
+    const m = document.getElementById('msg');
+    m.textContent = text;
+    m.className = 'msg ' + type;
+    m.style.display = 'block';
+    setTimeout(() => m.style.display = 'none', 3000);
+}
+
+function getToken() {
+    return localStorage.getItem('token');
+}
+
+function saveToken(token) {
+    localStorage.setItem('token', token);
+    document.getElementById('token-display').style.display = 'block';
+    document.getElementById('token-display').textContent = '✅ 已登录 | Token: ' + token.substring(0, 30) + '...';
+}
+
+// ===== 注册 =====
+async function register() {
+    const username = document.getElementById('reg-username').value;
+    const password = document.getElementById('reg-password').value;
+    if (!username || !password) return showMsg('请填写用户名和密码', 'error');
+
+    try {
+        const res = await fetch(API + '/api/user/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMsg('注册成功！用户名：' + data.username, 'success');
+        } else {
+            showMsg(data.message || '注册失败', 'error');
+        }
+    } catch (e) {
+        showMsg('请求失败，后端是否启动了？', 'error');
+    }
+}
+
+// ===== 登录 =====
+async function login() {
+    const username = document.getElementById('reg-username').value;
+    const password = document.getElementById('reg-password').value;
+    if (!username || !password) return showMsg('请填写用户名和密码', 'error');
+
+    try {
+        const res = await fetch(API + '/api/user/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            saveToken(data.token);
+            document.getElementById('user-info').textContent = '当前用户：' + username;
+            showMsg('登录成功！', 'success');
+        } else {
+            showMsg(data.message || '登录失败', 'error');
+        }
+    } catch (e) {
+        showMsg('请求失败，后端是否启动了？', 'error');
+    }
+}
+
+// ===== 退出 =====
+function logout() {
+    localStorage.removeItem('token');
+    document.getElementById('token-display').style.display = 'none';
+    document.getElementById('user-info').textContent = '';
+    showMsg('已退出登录', 'success');
+}
+
+// ===== 发布商品 =====
+async function publish() {
+    const token = getToken();
+    if (!token) return showMsg('请先登录', 'error');
+
+    const title = document.getElementById('pub-title').value;
+    const price = parseFloat(document.getElementById('pub-price').value);
+    const category = document.getElementById('pub-category').value;
+    const description = document.getElementById('pub-desc').value;
+    if (!title || !price) return showMsg('请填写商品名称和价格', 'error');
+
+    try {
+        const res = await fetch(API + '/api/product/publish', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ title, description, price, category })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMsg('发布成功！', 'success');
+            document.getElementById('pub-title').value = '';
+            document.getElementById('pub-price').value = '';
+            document.getElementById('pub-desc').value = '';
+            loadProducts();
+        } else {
+            showMsg(data.message || '发布失败', 'error');
+        }
+    } catch (e) {
+        showMsg('请求失败：' + e.message, 'error');
+    }
+}
+
+// ===== 加载商品列表 =====
+async function loadProducts() {
+    const keyword = document.getElementById('search-keyword').value;
+    const category = document.getElementById('search-category').value;
+    let url = API + '/api/product/list?page=1&size=20';
+
+    // 如果有搜索条件，用搜索接口
+    if (keyword || category) {
+        url = API + '/api/product/search?page=1&size=20';
+        if (keyword) url += '&keyword=' + encodeURIComponent(keyword);
+        if (category) url += '&category=' + encodeURIComponent(category);
+    }
+
+    try {
+        const res = await fetch(url);
+        const products = await res.json();
+        const container = document.getElementById('product-list');
+        if (!products.length) {
+            container.innerHTML = '<div class="card"><p style="color:#999;">暂无商品</p></div>';
+            return;
+        }
+        container.innerHTML = products.map(p => `
+            <div class="product">
+                <div class="info">
+                    <div class="title">${p.title}</div>
+                    <div class="desc">${p.description || ''}</div>
+                    <div class="meta">分类：${p.category || '无'} | 卖家ID：${p.sellerId}</div>
+                </div>
+                <div style="text-align:center;">
+                    <div class="price">¥${p.price}</div>
+                    <button onclick="buy(${p.id})" style="margin-top:5px;">购买</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        showMsg('加载失败，后端是否启动了？', 'error');
+    }
+}
+
+// ===== 购买（下单）=====
+async function buy(productId) {
+    const token = getToken();
+    if (!token) return showMsg('请先登录再购买', 'error');
+
+    try {
+        const res = await fetch(API + '/api/order/place/' + productId, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMsg('下单成功！订单号：' + data.id + '，等待卖家确认', 'success');
+            loadProducts();
+        } else {
+            showMsg(data.message || '下单失败', 'error');
+        }
+    } catch (e) {
+        showMsg('请求失败：' + e.message, 'error');
+    }
+}
+
+// ===== 页面加载时自动查一次 =====
+loadProducts();
+</script>
+</body>
+</html>
