@@ -87,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional // 事务：取消订单 + 恢复商品在售，原子操作
     public void cancel(Long orderId, Long userId) {
         Order order = getOrder(orderId);
         // 买家或卖家都可以取消
