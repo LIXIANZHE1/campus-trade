@@ -22,6 +22,15 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 商品详情 GET /api/product/{数字id} 是公开浏览接口（与 README 接口文档一致）。
+        // 不能把它加入 WebConfig 的路径白名单（/api/product/* 会连带放行
+        // /api/product/my、/api/product/{id}/off-shelf 等需登录接口），故在此精确放行。
+        if ("GET".equalsIgnoreCase(request.getMethod())
+                && request.getRequestURI() != null
+                && request.getRequestURI().matches("/api/product/\\d+")) {
+            return true;
+        }
+
         // 1. 从请求头获取 Authorization
         String authHeader = request.getHeader("Authorization");
 
