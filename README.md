@@ -15,6 +15,9 @@
 | JWT | 0.12.3 | 用户认证 |
 | BCrypt | 0.4 | 密码加密 |
 | Knife4j | 4.3.0 | API 文档 |
+| Vue 3 | ^3.5 | 前端框架（`frontend/`，Vite 构建） |
+| Element Plus | ^2.8 | UI 组件库 |
+| Vite | ^5.4 | 前端构建工具 |
 
 ## 功能模块
 
@@ -131,6 +134,17 @@ src/main/java/com/trade/campus/
 src/test/java/com/trade/campus/
 └── service/
     └── OrderServiceTest.java        # 14 个单元测试
+
+frontend/                            # Vue 3 + Vite 前端
+├── index.html
+├── vite.config.js                   # dev 代理 /api → 8080，build 输出到 src/main/resources/static
+└── src/
+    ├── main.js / App.vue            # 入口 + 顶栏布局
+    ├── router/                      # 路由（hash 模式 + 登录守卫）
+    ├── store/auth.js                # 登录态（token/username）
+    ├── api/                         # axios 封装（自动带 token、401 统一处理）
+    ├── composables/                 # 订单商品信息补全等复用逻辑
+    └── views/                       # 商品市场 / 登录注册 / 发布 / 我的商品 / 我的订单 / 我的出售
 ```
 
 ## 快速启动
@@ -160,8 +174,22 @@ mvn spring-boot:run
 # 5. 访问
 #    后端接口：http://localhost:8080
 #    API 文档：http://localhost:8080/doc.html
-#    前端页面：http://localhost:8080
+#    前端页面：http://localhost:8080   （static 下的构建产物，开箱即用）
 ```
+
+### 前端开发模式（可选）
+
+后端打包进 `src/main/resources/static` 的页面是 `frontend/` 的构建产物。修改前端页面时：
+
+```bash
+cd frontend
+npm install        # 首次安装依赖
+npm run dev        # 开发模式：http://localhost:5173（/api 自动代理到 8080）
+npm run build      # 构建并输出到 ../src/main/resources/static
+```
+
+> 若后端以 Maven/IDEA 方式运行（静态资源从 `target/classes/static` 读取），
+> `npm run build` 后需再执行 `mvn process-resources`（或重新构建项目）同步产物，刷新浏览器即可看到新页面。
 
 ### 建表 SQL
 
