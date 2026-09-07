@@ -1,0 +1,49 @@
+/**
+ * 全局样式：布局与少量自定义覆盖，组件样式用 Element Plus 默认主题
+ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #f5f7fa;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: #303133;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.page-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.muted {
+  color: #909399;
+  font-size: 13px;
+}
+
+.price-text {
+  color: #e74c3c;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.empty-tip {
+  text-align: center;
+  color: #909399;
+  padding: 40px 0;
+}
